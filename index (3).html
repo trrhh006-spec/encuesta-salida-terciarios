@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>Encuesta de Salida</title>
+<style>
+  :root{
+    --bg: #F4F2ED;
+    --card: #FFFFFF;
+    --ink: #2B2A28;
+    --ink-soft: #6B6862;
+    --line: #E1DDD3;
+    --accent: #3E5C55;
+    --accent-soft: #E7EDE9;
+    --gold: #B8863B;
+    --danger: #A64B41;
+    --radius: 14px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+  .shell{
+    width:100%;
+    max-width:520px;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    padding:20px 18px 28px;
+  }
+  header.top{
+    padding: 6px 0 18px;
+  }
+  .progress-track{
+    height:6px;
+    background:var(--line);
+    border-radius:6px;
+    overflow:hidden;
+  }
+  .progress-fill{
+    height:100%;
+    background:var(--accent);
+    border-radius:6px;
+    transition: width .35s ease;
+    width:0%;
+  }
+  .progress-label{
+    font-size:12.5px;
+    color:var(--ink-soft);
+    margin-top:8px;
+    letter-spacing:.02em;
+  }
+  main{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+  }
+  .card{
+    background:var(--card);
+    border-radius:var(--radius);
+    padding:26px 22px 22px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    border:1px solid var(--line);
+    flex:1;
+    display:flex;
+    flex-direction:column;
+  }
+  .step{ display:none; flex-direction:column; flex:1; animation: fadein .25s ease; }
+  .step.active{ display:flex; }
+  @keyframes fadein{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);} }
+
+  .eyebrow{
+    font-size:12.5px;
+    color:var(--gold);
+    font-weight:700;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    margin-bottom:8px;
+  }
+  h1.question{
+    font-size:22px;
+    line-height:1.32;
+    margin: 0 0 6px;
+    font-weight:700;
+    color:var(--ink);
+  }
+  p.hint{
+    font-size:14px;
+    color:var(--ink-soft);
+    margin:0 0 20px;
+    line-height:1.4;
+  }
+
+  .field-wrap{ flex:1; display:flex; flex-direction:column; }
+
+  input[type=text], input[type=number], select{
+    width:100%;
+    font-size:17px;
+    padding:14px 14px;
+    border-radius:10px;
+    border:1.5px solid var(--line);
+    background:#FCFBF9;
+    color:var(--ink);
+    font-family:inherit;
+    -webkit-appearance:none;
+    appearance:none;
+  }
+  input:focus, select:focus{
+    outline:none;
+    border-color: var(--accent);
+    background:#fff;
+  }
+  select{
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='9'><path d='M1 1l6 6 6-6' stroke='%236B6862' stroke-width='2' fill='none' fill-rule='evenodd'/></svg>");
+    background-repeat:no-repeat;
+    background-position: right 14px center;
+    padding-right:36px;
+  }
+
+  .opt-list{ display:flex; flex-direction:column; gap:10px; }
+  .opt-btn{
+    text-align:left;
+    padding:14px 16px;
+    border-radius:12px;
+    border:1.5px solid var(--line);
+    background:#FCFBF9;
+    font-size:15.5px;
+    color:var(--ink);
+    cursor:pointer;
+    transition: border-color .15s, background .15s;
+    font-family:inherit;
+    line-height:1.35;
+  }
+  .opt-btn:active{ transform: scale(0.99); }
+  .opt-btn.selected{
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    font-weight:600;
+  }
+
+  .yn-row{ display:flex; gap:12px; }
+  .yn-row .opt-btn{ flex:1; text-align:center; font-weight:700; }
+
+  .scale-row{
+    display:flex;
+    justify-content:space-between;
+    gap:8px;
+    margin-top:6px;
+  }
+  .scale-btn{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:6px;
+    padding:12px 4px 10px;
+    border-radius:12px;
+    border:1.5px solid var(--line);
+    background:#FCFBF9;
+    cursor:pointer;
+    font-family:inherit;
+  }
+  .scale-btn .face{ font-size:26px; line-height:1; }
+  .scale-btn .num{ font-size:12px; color:var(--ink-soft); font-weight:600; }
+  .scale-btn.selected{ border-color:var(--accent); background:var(--accent-soft); }
+  .scale-caption{ display:flex; justify-content:space-between; font-size:11.5px; color:var(--ink-soft); margin-top:8px; padding:0 2px; }
+
+  .otro-field{ margin-top:14px; display:none; }
+  .otro-field.show{ display:block; }
+  .otro-field label{ font-size:13px; color:var(--ink-soft); display:block; margin-bottom:6px; }
+
+  nav.controls{
+    display:flex;
+    gap:12px;
+    margin-top:22px;
+  }
+  button.nav-btn{
+    flex:1;
+    padding:15px 16px;
+    border-radius:12px;
+    border:none;
+    font-size:16px;
+    font-weight:700;
+    font-family:inherit;
+    cursor:pointer;
+  }
+  button.next{ background:var(--accent); color:#fff; }
+  button.next:disabled{ background:#C9C4B8; cursor:not-allowed; }
+  button.back{ background:transparent; color:var(--ink-soft); border:1.5px solid var(--line); flex: 0 0 92px; }
+
+  .final-screen{ text-align:center; padding-top:30px; }
+  .final-screen .mark{ font-size:44px; margin-bottom:14px; }
+  .final-screen h2{ font-size:20px; margin:0 0 10px; }
+  .final-screen p{ color:var(--ink-soft); font-size:14.5px; line-height:1.5; }
+
+  .error-msg{ color:var(--danger); font-size:13px; margin-top:8px; display:none; }
+  .error-msg.show{ display:block; }
+
+  footer.foot{
+    text-align:center;
+    font-size:11.5px;
+    color:var(--ink-soft);
+    opacity:.7;
+    padding-top:16px;
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="top">
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-label" id="progressLabel">Pregunta 1 de 10</div>
+  </header>
+
+  <main>
+    <div class="card">
+      <form id="surveyForm">
+
+        <!-- Step 1: Nombre -->
+        <div class="step active" data-step="1">
+          <div class="eyebrow">Datos</div>
+          <h1 class="question">¿Cuál es tu nombre completo?</h1>
+          <p class="hint">Tu respuesta ayuda a mejorar las condiciones de trabajo.</p>
+          <div class="field-wrap">
+            <input type="text" id="nombre" placeholder="Nombre y apellidos" autocomplete="off">
+          </div>
+        </div>
+
+        <!-- Step 2: Edad -->
+        <div class="step" data-step="2">
+          <div class="eyebrow">Datos</div>
+          <h1 class="question">¿Cuál es tu edad?</h1>
+          <div class="field-wrap">
+            <input type="number" id="edad" placeholder="Edad" min="14" max="90" inputmode="numeric">
+          </div>
+        </div>
+
+        <!-- Step 3: Empresa -->
+        <div class="step" data-step="3">
+          <div class="eyebrow">Datos</div>
+          <h1 class="question">¿En qué empresa trabajabas?</h1>
+          <div class="field-wrap">
+            <div class="opt-list" id="empresaOpts">
+              <button type="button" class="opt-btn" data-value="NAIT">NAIT</button>
+              <button type="button" class="opt-btn" data-value="CH">CH</button>
+              <button type="button" class="opt-btn" data-value="PEÑA">PEÑA</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 4: Area -->
+        <div class="step" data-step="4">
+          <div class="eyebrow">Datos</div>
+          <h1 class="question">¿A qué área pertenecías?</h1>
+          <div class="field-wrap">
+            <select id="area">
+              <option value="" disabled selected>Selecciona un área</option>
+              <option>Envasado de Fideos</option>
+              <option>Envasado de Harina</option>
+              <option>Fábrica de Fideos 1</option>
+              <option>Fábrica de Fideos 2</option>
+              <option>Producción Molino</option>
+              <option>Servicios Silos</option>
+              <option>APT</option>
+              <option>Almacén Afrecho</option>
+              <option>Almacén Meri</option>
+              <option>Logística y Transporte</option>
+              <option>Mantenimiento</option>
+              <option>Maestranza</option>
+              <option>Limpieza y Servicios</option>
+              <option>Jardinería</option>
+              <option>Portería</option>
+              <option>Sistemas y Redes</option>
+              <option>SIG</option>
+              <option>SSMA</option>
+              <option>Sucursal La Paz</option>
+              <option>Sucursal Cochabamba</option>
+              <option>Sucursal Warnes</option>
+              <option>Sucursal Sucre</option>
+              <option>Administración</option>
+              <option value="Otro">Otro</option>
+            </select>
+            <div class="otro-field" id="areaOtroWrap">
+              <label for="areaOtro">Especifica el área</label>
+              <input type="text" id="areaOtro" placeholder="Escribe el área">
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 5: Cargo -->
+        <div class="step" data-step="5">
+          <div class="eyebrow">Datos</div>
+          <h1 class="question">¿Cuál era tu cargo?</h1>
+          <div class="field-wrap">
+            <select id="cargo">
+              <option value="" disabled selected>Selecciona un cargo</option>
+              <option>Chofer</option>
+              <option>Jardinero</option>
+              <option>Operario de Producción</option>
+              <option>Personal de Limpieza</option>
+              <option>Personal de Portería</option>
+              <option>Auxiliar de Almacén</option>
+              <option>Asistente</option>
+              <option>Auxiliar</option>
+              <option>Analista</option>
+              <option>Ejecutivo Comercial</option>
+              <option value="Otro">Otro</option>
+            </select>
+            <div class="otro-field" id="cargoOtroWrap">
+              <label for="cargoOtro">Especifica el cargo</label>
+              <input type="text" id="cargoOtro" placeholder="Escribe el cargo">
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 6: Antiguedad -->
+        <div class="step" data-step="6">
+          <div class="eyebrow">Datos</div>
+          <h1 class="question">¿Cuánto tiempo trabajaste en la empresa?</h1>
+          <div class="field-wrap">
+            <div class="opt-list" id="antiguedadOpts">
+              <button type="button" class="opt-btn" data-value="Menos de 1 mes">Menos de 1 mes</button>
+              <button type="button" class="opt-btn" data-value="1 a 3 meses">1 a 3 meses</button>
+              <button type="button" class="opt-btn" data-value="3 a 6 meses">3 a 6 meses</button>
+              <button type="button" class="opt-btn" data-value="6 a 12 meses">6 a 12 meses</button>
+              <button type="button" class="opt-btn" data-value="1 a 2 años">1 a 2 años</button>
+              <button type="button" class="opt-btn" data-value="Más de 2 años">Más de 2 años</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 7: Motivo -->
+        <div class="step" data-step="7">
+          <div class="eyebrow">Motivo de salida</div>
+          <h1 class="question">¿Cuál fue el motivo principal de tu salida?</h1>
+          <div class="field-wrap">
+            <div class="opt-list" id="motivoOpts">
+              <button type="button" class="opt-btn" data-value="Salario o forma de pago">Salario o forma de pago</button>
+              <button type="button" class="opt-btn" data-value="Retrasos en el pago del salario">Retrasos en el pago del salario</button>
+              <button type="button" class="opt-btn" data-value="Horario de trabajo">Horario de trabajo</button>
+              <button type="button" class="opt-btn" data-value="Ambiente de trabajo / relación con el encargado">Ambiente de trabajo / relación con el encargado</button>
+              <button type="button" class="opt-btn" data-value="Nueva propuesta laboral / mejor oportunidad">Nueva propuesta laboral / mejor oportunidad</button>
+              <button type="button" class="opt-btn" data-value="Motivos de salud (propios o de un familiar)">Motivos de salud (propios o de un familiar)</button>
+              <button type="button" class="opt-btn" data-value="Motivos familiares o personales">Motivos familiares o personales</button>
+              <button type="button" class="opt-btn" data-value="Viaje">Viaje</button>
+              <button type="button" class="opt-btn" data-value="Estudios">Estudios</button>
+              <button type="button" class="opt-btn" data-value="Fin de contrato / recorte de personal">Fin de contrato / recorte de personal</button>
+              <button type="button" class="opt-btn" data-value="Otro">Otro</button>
+            </div>
+            <div class="otro-field" id="motivoOtroWrap">
+              <label for="motivoOtro">Especifica el motivo</label>
+              <input type="text" id="motivoOtro" placeholder="Escribe el motivo">
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 8: Trato encargado -->
+        <div class="step" data-step="8">
+          <div class="eyebrow">Tu experiencia</div>
+          <h1 class="question">¿Cómo te sentiste con el trato de tu encargado de área?</h1>
+          <div class="field-wrap">
+            <div class="scale-row" id="tratoOpts">
+              <button type="button" class="scale-btn" data-value="1"><span class="face">😠</span><span class="num">1</span></button>
+              <button type="button" class="scale-btn" data-value="2"><span class="face">🙁</span><span class="num">2</span></button>
+              <button type="button" class="scale-btn" data-value="3"><span class="face">😐</span><span class="num">3</span></button>
+              <button type="button" class="scale-btn" data-value="4"><span class="face">🙂</span><span class="num">4</span></button>
+              <button type="button" class="scale-btn" data-value="5"><span class="face">😀</span><span class="num">5</span></button>
+            </div>
+            <div class="scale-caption"><span>Muy mal</span><span>Muy bien</span></div>
+          </div>
+        </div>
+
+        <!-- Step 9: Condiciones -->
+        <div class="step" data-step="9">
+          <div class="eyebrow">Tu experiencia</div>
+          <h1 class="question">¿Cómo calificarías las condiciones de tu puesto de trabajo?</h1>
+          <div class="field-wrap">
+            <div class="scale-row" id="condicionesOpts">
+              <button type="button" class="scale-btn" data-value="1"><span class="face">😠</span><span class="num">1</span></button>
+              <button type="button" class="scale-btn" data-value="2"><span class="face">🙁</span><span class="num">2</span></button>
+              <button type="button" class="scale-btn" data-value="3"><span class="face">😐</span><span class="num">3</span></button>
+              <button type="button" class="scale-btn" data-value="4"><span class="face">🙂</span><span class="num">4</span></button>
+              <button type="button" class="scale-btn" data-value="5"><span class="face">😀</span><span class="num">5</span></button>
+            </div>
+            <div class="scale-caption"><span>Muy malas</span><span>Muy buenas</span></div>
+          </div>
+        </div>
+
+        <!-- Step 10: Recomendaria -->
+        <div class="step" data-step="10">
+          <div class="eyebrow">Última pregunta</div>
+          <h1 class="question">¿Recomendarías a alguien trabajar con nosotros?</h1>
+          <div class="field-wrap">
+            <div class="yn-row" id="recomendariaOpts">
+              <button type="button" class="opt-btn" data-value="Sí">Sí</button>
+              <button type="button" class="opt-btn" data-value="No">No</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="error-msg" id="errorMsg">Por favor responde esta pregunta antes de continuar.</div>
+
+        <nav class="controls" id="controls">
+          <button type="button" class="nav-btn back" id="backBtn">Atrás</button>
+          <button type="button" class="nav-btn next" id="nextBtn">Siguiente</button>
+        </nav>
+      </form>
+
+      <div class="final-screen" id="finalScreen" style="display:none;">
+        <div class="mark">✓</div>
+        <h2>¡Gracias por tu respuesta!</h2>
+        <p>Tu opinión nos ayuda a mejorar las condiciones de trabajo para todos.</p>
+      </div>
+    </div>
+  </main>
+
+  <footer class="foot">Encuesta de Salida &middot; Personal Tercerizado</footer>
+</div>
+
+<script>
+// ======= CONFIGURACIÓN =======
+// Reemplaza esta URL con la de tu Google Apps Script Web App una vez desplegado
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycby9WuBriOd9hRAuwAYF4yH8D_hACoNImw1XYpmudBkykFALVv9CmmE0x4qAso0obLnN/exec";
+// ==============================
+
+const totalSteps = 10;
+let currentStep = 1;
+const answers = {};
+
+const form = document.getElementById('surveyForm');
+const nextBtn = document.getElementById('nextBtn');
+const backBtn = document.getElementById('backBtn');
+const errorMsg = document.getElementById('errorMsg');
+const progressFill = document.getElementById('progressFill');
+const progressLabel = document.getElementById('progressLabel');
+
+function updateProgress(){
+  progressFill.style.width = (currentStep-1)/totalSteps*100 + "%";
+  progressLabel.textContent = "Pregunta " + currentStep + " de " + totalSteps;
+}
+
+function showStep(n){
+  document.querySelectorAll('.step').forEach(s=>{
+    s.classList.toggle('active', parseInt(s.dataset.step)===n);
+  });
+  backBtn.style.visibility = n===1 ? 'hidden' : 'visible';
+  nextBtn.textContent = n===totalSteps ? 'Enviar' : 'Siguiente';
+  errorMsg.classList.remove('show');
+  updateProgress();
+}
+
+// Opt-btn single select behavior (for button-list groups)
+document.querySelectorAll('.opt-list, .yn-row').forEach(group=>{
+  group.addEventListener('click', e=>{
+    const btn = e.target.closest('.opt-btn');
+    if(!btn) return;
+    group.querySelectorAll('.opt-btn').forEach(b=>b.classList.remove('selected'));
+    btn.classList.add('selected');
+    answers[group.id] = btn.dataset.value;
+
+    if(group.id === 'motivoOpts'){
+      const wrap = document.getElementById('motivoOtroWrap');
+      wrap.classList.toggle('show', btn.dataset.value === 'Otro');
+    }
+  });
+});
+
+// Scale groups
+document.querySelectorAll('.scale-row').forEach(group=>{
+  group.addEventListener('click', e=>{
+    const btn = e.target.closest('.scale-btn');
+    if(!btn) return;
+    group.querySelectorAll('.scale-btn').forEach(b=>b.classList.remove('selected'));
+    btn.classList.add('selected');
+    answers[group.id] = btn.dataset.value;
+  });
+});
+
+// Area / Cargo select "Otro" toggles
+document.getElementById('area').addEventListener('change', e=>{
+  document.getElementById('areaOtroWrap').classList.toggle('show', e.target.value === 'Otro');
+});
+document.getElementById('cargo').addEventListener('change', e=>{
+  document.getElementById('cargoOtroWrap').classList.toggle('show', e.target.value === 'Otro');
+});
+
+function validateStep(n){
+  switch(n){
+    case 1: return document.getElementById('nombre').value.trim().length > 1;
+    case 2: {
+      const v = document.getElementById('edad').value;
+      return v && parseInt(v) >= 14 && parseInt(v) <= 90;
+    }
+    case 3: return !!answers.empresaOpts;
+    case 4: {
+      const v = document.getElementById('area').value;
+      if(!v) return false;
+      if(v === 'Otro') return document.getElementById('areaOtro').value.trim().length > 1;
+      return true;
+    }
+    case 5: {
+      const v = document.getElementById('cargo').value;
+      if(!v) return false;
+      if(v === 'Otro') return document.getElementById('cargoOtro').value.trim().length > 1;
+      return true;
+    }
+    case 6: return !!answers.antiguedadOpts;
+    case 7: {
+      if(!answers.motivoOpts) return false;
+      if(answers.motivoOpts === 'Otro') return document.getElementById('motivoOtro').value.trim().length > 1;
+      return true;
+    }
+    case 8: return !!answers.tratoOpts;
+    case 9: return !!answers.condicionesOpts;
+    case 10: return !!answers.recomendariaOpts;
+    default: return true;
+  }
+}
+
+nextBtn.addEventListener('click', ()=>{
+  if(!validateStep(currentStep)){
+    errorMsg.classList.add('show');
+    return;
+  }
+  errorMsg.classList.remove('show');
+
+  if(currentStep < totalSteps){
+    currentStep++;
+    showStep(currentStep);
+  } else {
+    submitSurvey();
+  }
+});
+
+backBtn.addEventListener('click', ()=>{
+  if(currentStep > 1){
+    currentStep--;
+    showStep(currentStep);
+  }
+});
+
+function submitSurvey(){
+  nextBtn.disabled = true;
+  nextBtn.textContent = "Enviando...";
+
+  const payload = {
+    nombre: document.getElementById('nombre').value.trim(),
+    edad: document.getElementById('edad').value,
+    empresa: answers.empresaOpts || '',
+    area: document.getElementById('area').value,
+    areaOtro: document.getElementById('areaOtro').value.trim(),
+    cargo: document.getElementById('cargo').value,
+    cargoOtro: document.getElementById('cargoOtro').value.trim(),
+    antiguedad: answers.antiguedadOpts || '',
+    motivo: answers.motivoOpts || '',
+    motivoOtro: document.getElementById('motivoOtro').value.trim(),
+    trato: answers.tratoOpts || '',
+    condiciones: answers.condicionesOpts || '',
+    recomendaria: answers.recomendariaOpts || ''
+  };
+
+  fetch(SCRIPT_URL, {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  })
+  .then(()=>{
+    document.getElementById('surveyForm').style.display = 'none';
+    document.getElementById('controls').style.display = 'none';
+    document.getElementById('finalScreen').style.display = 'block';
+    progressFill.style.width = '100%';
+    progressLabel.textContent = 'Completado';
+  })
+  .catch(()=>{
+    errorMsg.textContent = 'Hubo un problema al enviar. Revisa tu conexión e intenta de nuevo.';
+    errorMsg.classList.add('show');
+    nextBtn.disabled = false;
+    nextBtn.textContent = 'Enviar';
+  });
+}
+
+showStep(1);
+</script>
+</body>
+</html>
